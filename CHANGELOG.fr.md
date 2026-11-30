@@ -8,6 +8,21 @@ et ce projet adhère à [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Inédit]
 
+#### 🚀 Ajouts
+
+### 🐛 Corrections
+
+- Corrige les warnings sur les versions python
+
+### 🔄 Changements
+
+- Mise à jour de la LICENCE dans pyproject.toml
+- Mise à jour des appels vers Taxhub pour utiliser le taxhub interne
+- Nettoyage du code inutilisé
+- Mise à jour des noms de modèle en camel case vers undescore
+- Ajout du champ multiselect dans pnx-observers
+- Amélioration du typage dans le composant site-map-list
+- Mise à jour du chemin des assets
 
 ## [1.2.0] - 2024-08-20
 

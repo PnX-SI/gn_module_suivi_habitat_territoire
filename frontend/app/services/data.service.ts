@@ -80,6 +80,6 @@ export class DataService {
   }
 
   getTaxonsInfos(scinameCode) {
-    return this.http.get<any>(`${this.config.API_TAXHUB}/taxref/${scinameCode}`);
+    return this.http.get<any>(`${this.config.API_ENDPOINT}/taxhub/taxref/${scinameCode}`);
   }
 }

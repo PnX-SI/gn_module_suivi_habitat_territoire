@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+#### 🚀 Added
+
+### 🐛 Fixed
+
+- Fix python version warnings
+
+### 🔄 Changed
+
+- Update LICENCE declaration in pyproject.toml
+- Update camel cased model names to underscored names
+- Adding the new multiSelect parameters to pnx-observers and setting it to true to keep the multi observers input behaviour
+- Update Taxhub api calls to use internal taxhub
+- Remove unused code
+- Improve types in TS component site-map-list
+- Update assets path
+
 ## [1.2.0] - 2024-08-20
 
 ### 🚀 Added

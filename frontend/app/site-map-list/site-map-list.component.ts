@@ -22,21 +22,21 @@ import { UserService } from '../services/user.service';
   styleUrls: ['site-map-list.component.scss']
 })
 export class SiteMapListComponent implements OnInit, AfterViewInit, OnDestroy {
-  public sites;
-  public filteredData = [];
-  public tabOrganism = [];
-  public tabCom = [];
-  public tabHab = [];
-  public tabYears = [];
+  public sites: any;
+  public filteredData: any[] = [];
+  public tabOrganism: { id: any, label: any }[] = [];
+  public tabCom: { id: any, label: any }[] = [];
+  public tabHab: { id: any, label: any }[] = [];
+  public tabYears: any[] = [];
   public loadingIndicator = true;
-  public center;
-  public zoom;
-  private map;
-  public filterForm: FormGroup;
-  public oldFilterDate;
+  public center: any;
+  public zoom: any;
+  private map: any;
+  public filterForm?: FormGroup;
+  public oldFilterDate: any;
   public page = new Page();
   public isAllowed = false;
-  private deflateFeatures;
+  private deflateFeatures: any;
 
   @Output()
   onDeleteFiltre = new EventEmitter<any>();
@@ -51,7 +51,7 @@ export class SiteMapListComponent implements OnInit, AfterViewInit, OnDestroy {
     private toastr: ToastrService,
     private formBuilder: FormBuilder,
     private userService: UserService
-  ) {}
+  ) { }
 
   ngOnInit() {
     this.center = this.storeService.shtConfig.zoom_center;
@@ -77,8 +77,8 @@ export class SiteMapListComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  private getInitialFilterValue(filterName) {
-    let value = null;
+  private getInitialFilterValue(filterName: string) {
+    let value;
     if (this.storeService.queryString.has(filterName)) {
       value = this.storeService.queryString.get(filterName);
     }
@@ -86,6 +86,7 @@ export class SiteMapListComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private initializeFilterControls() {
+    if (!this.filterForm) return;
     this.filterForm.controls.filterYear.valueChanges.pipe(
       filter(input => {
         return input != null && input.toString().length === 4;
@@ -100,8 +101,8 @@ export class SiteMapListComponent implements OnInit, AfterViewInit, OnDestroy {
         return input === null;
       })
     )
-      .subscribe(year => {
-        this.onDeleteParams('year', year);
+      .subscribe(() => {
+        this.onDeleteParams('year');
         this.onDeleteFiltre.emit();
       });
 
@@ -119,8 +120,8 @@ export class SiteMapListComponent implements OnInit, AfterViewInit, OnDestroy {
         return input === null;
       })
     )
-      .subscribe(org => {
-        this.onDeleteParams('organisme', org);
+      .subscribe(() => {
+        this.onDeleteParams('organisme');
         this.onDeleteFiltre.emit();
       });
 
@@ -138,8 +139,8 @@ export class SiteMapListComponent implements OnInit, AfterViewInit, OnDestroy {
         return input === null;
       })
     )
-      .subscribe(com => {
-        this.onDeleteParams('commune', com);
+      .subscribe(() => {
+        this.onDeleteParams('commune');
         this.onDeleteFiltre.emit();
       });
 
@@ -157,8 +158,8 @@ export class SiteMapListComponent implements OnInit, AfterViewInit, OnDestroy {
         return input === null;
       })
     )
-      .subscribe(hab => {
-        this.onDeleteParams('cd_hab', hab);
+      .subscribe(() => {
+        this.onDeleteParams('cd_hab');
         this.onDeleteFiltre.emit();
       });
   }
@@ -174,51 +175,59 @@ export class SiteMapListComponent implements OnInit, AfterViewInit, OnDestroy {
     this.addCustomControl();
     this.addLegend();
 
-    this.api.getOrganisme().subscribe(elem => {
-      elem.forEach(orga => {
-        if (!this.findWithAttr(this.tabOrganism, 'label', orga.nom_organisme)) {
-          this.tabOrganism.push({ label: orga.nom_organisme, id: orga.id_organisme });
-        }
+    this.api
+      .getOrganisme()
+      .subscribe(organisms => {
+        if (!organisms || !Array.isArray(organisms) || organisms.length === 0) return
+
+        const existing = this.tabOrganism ?? [];
+        const seenLabels = new Set<string>();
+        const newItems = organisms
+          .filter((org) => {
+            const label = org.nom_organisme ?? '';
+            if (seenLabels.has(label)) return false;
+            seenLabels.add(label);
+            return true;
+          })
+          .map((org: { id_organisme: string, nom_organisme: string }): { label: string, id: any } => ({ label: org.nom_organisme, id: org.id_organisme }))
+
+        this.tabOrganism = [...existing, ...newItems].sort((a, b) =>
+          (a.label ?? '').localeCompare(b.label ?? '', undefined, { sensitivity: 'base' })
+        );
       });
-      this.tabOrganism.sort((a, b) => {
-        return ('' + a.label).localeCompare('' + b.label);
-      });
-    });
 
     this.api
       .getCommune(this.config['SHT']['MODULE_CODE'], {
         id_area_type: this.storeService.shtConfig.id_type_commune
       })
-      .subscribe(info => {
-        info.forEach(com => {
-          this.tabCom.push({ label: com.nom_commune, id: com.id_area });
-        });
-        this.tabCom.sort((a, b) => {
-          return ('' + a).localeCompare('' + b);
-        });
+      .subscribe((info: any) => {
+        if (!info || !Array.isArray(info) || info.length === 0) return
+
+        const existing = this.tabCom ?? [];
+        const newItems = info
+          .map((com: { id_area: string, nom_commune: string }): { label: string, id: any } => ({ label: com.nom_commune, id: com.id_area }))
+
+        this.tabCom = [...existing, ...newItems].sort((a, b) =>
+          (a.label ?? '').localeCompare(b.label ?? '', undefined, { sensitivity: 'base' })
+        );
       });
 
-    this.api.getHabitatsList(this.config['SHT'].id_bib_list_habitat).subscribe(habs => {
-      habs.forEach(hab => {
-        this.tabHab.push({ label: hab.lb_hab_fr, id: hab.cd_hab });
+    this.api
+      .getHabitatsList(this.config['SHT'].id_bib_list_habitat)
+      .subscribe((habs: any) => {
+        if (!Array.isArray(habs) || habs.length === 0) return
+
+        const existing = this.tabHab ?? [];
+        const newItems = habs
+          .map((hab: { cd_hab: string, lb_hab_fr: string }): { label: string, id: any } => ({ label: hab.lb_hab_fr, id: hab.cd_hab }))
+        this.tabHab = [...existing, ...newItems]
+          .sort((a, b) =>
+            (a.label ?? '').localeCompare(b.label ?? '', undefined, { sensitivity: 'base' }));
       });
-      this.tabHab.sort((a, b) => {
-        return ('' + a).localeCompare('' + b);
-      });
-    });
 
     this.api.getVisitsYears().subscribe(years => {
       this.tabYears = years
     });
-  }
-
-  private findWithAttr(array, attr, value) {
-    for (let i = 0; i < array.length; i++) {
-      if (array[i][attr] === value) {
-        return true;
-      }
-    }
-    return false;
   }
 
   private checkPermission() {
@@ -227,14 +236,14 @@ export class SiteMapListComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  setPage(pageInfo) {
+  setPage(pageInfo: { offset: any }) {
     this.page.pageNumber = pageInfo.offset;
     if (this.storeService.shtConfig.pagination_serverside) {
       this.onSetParams('page', (pageInfo.offset + 1).toString());
     }
   }
 
-  onEachFeature(feature, layer) {
+  onEachFeature(feature: { properties: any }, layer: any) {
     let site = feature.properties;
     this.mapListService.layerDict[site.id_base_site] = layer;
     const customPopup = `<div class="title">${site.date_max}</div>`;
@@ -243,7 +252,7 @@ export class SiteMapListComponent implements OnInit, AfterViewInit, OnDestroy {
     };
     layer.bindPopup(customPopup, customOptions);
     layer.on({
-      click: e => {
+      click: () => {
         this.togglePopup(layer);
         this.onMapClick(site.id_base_site);
       }
@@ -257,20 +266,20 @@ export class SiteMapListComponent implements OnInit, AfterViewInit, OnDestroy {
     layer.addTo(this.deflateFeatures);
   }
 
-  private onMapClick(id): void {
+  private onMapClick(id: string): void {
     const integerId = parseInt(id);
     this.mapListService.selectedRow = [];
     this.mapListService.selectedRow.push(this.mapListService.tableData[integerId]);
   }
 
-  onRowSelect(row) {
+  onRowSelect(row: { selected: any }) {
     let id = row.selected[0]['id_base_site'];
     const selectedLayer = this.mapListService.layerDict[id];
     this.mapListService.zoomOnSelectedLayer(this.map, selectedLayer);
     this.togglePopup(selectedLayer);
   }
 
-  private togglePopup(selectedLayer) {
+  private togglePopup(selectedLayer: any) {
     // override toogle style map-list toggle the style of selected layer
     if (this.mapListService.selectedLayer !== undefined) {
       this.mapListService.selectedLayer.closePopup();
@@ -279,7 +288,7 @@ export class SiteMapListComponent implements OnInit, AfterViewInit, OnDestroy {
     this.mapListService.selectedLayer.openPopup();
   }
 
-  onInfo(id_base_site) {
+  onInfo(id_base_site: any) {
     this.router.navigate([`${this.config['SHT']['MODULE_URL']}/listVisit`, id_base_site]);
   }
 
@@ -287,12 +296,12 @@ export class SiteMapListComponent implements OnInit, AfterViewInit, OnDestroy {
     // Init leaflet.deflate
     this.deflateFeatures = (L as any).deflate({
       minSize: 10,
-      markerOptions: layer => {
+      markerOptions: (layer: any) => {
         let color = this.storeService.getYearColor(layer['feature'].properties);
         let iconMarker = {
           icon: new L.Icon({
-            iconUrl: `./assets/sht/assets/marker-icon-2x-${color}.png`,
-            shadowUrl: `./assets/sht/assets/marker-shadow.png`,
+            iconUrl: `./modules/sht/assets/marker-icon-2x-${color}.png`,
+            shadowUrl: `./modules/sht/assets/marker-shadow.png`,
             iconSize: [25, 41],
             iconAnchor: [12, 41],
             popupAnchor: [1, -34],
@@ -333,36 +342,36 @@ export class SiteMapListComponent implements OnInit, AfterViewInit, OnDestroy {
     legend.addTo(this.map);
   }
 
-  private onSearchDate(event) {
+  private onSearchDate(event: any) {
     this.onSetParams('year', event);
     this.oldFilterDate = event;
   }
 
-  private onSearchOrganisme(event) {
+  private onSearchOrganisme(event: any) {
     this.onSetParams('organisme', event);
   }
 
-  private onSearchCom(event) {
+  private onSearchCom(event: any) {
     this.onSetParams('commune', event);
   }
 
-  private onSearchHab(event) {
+  private onSearchHab(event: any) {
     this.onSetParams('cd_hab', event);
   }
 
-  private onSetParams(param: string, value) {
+  private onSetParams(param: string, value: any) {
     this.storeService.queryString = this.storeService.queryString.set(param, value);
     this.storeService.saveQueryString();
     this.onChargeList(this.storeService.queryString);
   }
 
-  private onDeleteParams(param: string, value) {
+  private onDeleteParams(param: string) {
     this.storeService.queryString = this.storeService.queryString.delete(param);
     this.storeService.saveQueryString();
     this.onChargeList(this.storeService.queryString);
   }
 
-  private onChargeList(param?) {
+  private onChargeList(param?: any) {
     this.loadingIndicator = true;
     this.api.getSites(param).subscribe(
       data => {
